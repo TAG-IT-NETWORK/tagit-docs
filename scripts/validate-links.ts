@@ -5,7 +5,6 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import * as glob from 'glob';
 
 interface LinkResult {
   file: string;
@@ -36,9 +35,26 @@ function extractHeadings(content: string): Set<string> {
   return headings;
 }
 
+function markdownFiles(root: string, relative = ''): string[] {
+  const directory = path.join(root, relative);
+  if (!fs.lstatSync(directory, { throwIfNoEntry: false })?.isDirectory()) return [];
+
+  const files: string[] = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
+    const file = path.posix.join(relative, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...markdownFiles(root, file));
+    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      files.push(file);
+    }
+  }
+  return files;
+}
+
 function validateLinks(): LinkResult[] {
   const results: LinkResult[] = [];
-  const files = glob.sync('**/*.md', { cwd: DOCS_DIR });
+  const files = markdownFiles(DOCS_DIR);
 
   for (const file of files) {
     const filePath = path.join(DOCS_DIR, file);
