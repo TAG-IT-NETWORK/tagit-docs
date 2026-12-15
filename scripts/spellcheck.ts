@@ -5,7 +5,6 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import * as glob from 'glob';
 
 // TAG IT custom dictionary - words to ignore
 const CUSTOM_DICTIONARY = new Set([
